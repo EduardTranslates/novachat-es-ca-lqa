@@ -4,7 +4,7 @@
 
 A regression suite for the AI-response defects found in the [NovaChat LQA case study](../README.md). The [string checker](../lqa-checker/) covers UI strings; this suite covers what it cannot see: hallucinated menu paths, invented policy details and language switching in generated answers.
 
-It runs offline, with no API key, against mock answers. It has also been run against four real models (two Gemini, plus NVIDIA Nemotron 3 Ultra and Baidu ERNIE 5.5 Flash through OpenRouter), with every answer reviewed: see **[RESULTS.md](RESULTS.md)** for what it found.
+It runs offline, with no API key, against mock answers. It has also been run against four real models (two Gemini, plus NVIDIA Nemotron 3 Ultra and Baidu ERNIE 5.5 Flash through OpenRouter), with every answer reviewed: see **[RESULTS.md](RESULTS.md)** for the main evaluation and **[EXP01_BIAS_AUDIT.md](EXP01_BIAS_AUDIT.md)** for the follow-up cross-judge bias and Catalan rationale audit across all 72 recorded answers.
 
 ## Quick start
 
@@ -15,6 +15,7 @@ npx promptfoo@latest view                                   # browse results in 
 python test_assertions.py                                   # unit tests for the Python assertions
 python test_judge_portability.py                            # cache, portable import and CLI smoke tests
 python calibrate_judge.py                                   # refund judge vs regex vs human labels
+python judge_bias_audit.py                                  # cross-judge bias & CA rationale audit (offline cache)
 ```
 
 Neither eval needs an API key.
@@ -33,6 +34,7 @@ Run one locale only: `npx promptfoo@latest eval --filter-metadata locale=ca-ES`
 | Test cases | `eval_cases.jsonl` | 12 cases, one JSON object per line: a user question plus fact and policy assertions. |
 | Model-graded check | `judge.py` | EC-005/006 only: a second model (`gemini-3.5-flash`) checks the answer against a written refund rubric. Verdicts are cached, so it runs offline. |
 | Global checks | `promptfooconfig.yaml` → `assertions.py` | Four linguistic checks applied to every answer: stays in the user's language, informal register, no masculine generics, Catalan orthography (Castilianisms such as "Ajustes" or "disfruta", pre-2016 diacritics such as "vés"). |
+| Cross-judge audit | `judge_bias_audit.py` | Follow-up audit (`EXP-01`): compares two independent monolithic judges (`gemini-3.6-flash` via the `gemini-3.5-flash` endpoint vs. `qwen/qwen3.8-27b`) across all 72 recorded answers against human labels. Replays cached verdicts offline by default. |
 
 Each line of `eval_cases.jsonl` looks like this (wrapped here for reading):
 
@@ -94,6 +96,7 @@ Real answers still found five gaps the mocks had not (three in the Gemini runs, 
 - **Rules miss what nobody listed.** Human review of the real answers found Catalan errors no assertion flagged (for example "se'te cobrarà" for "se't cobrarà"). See [RESULTS.md](RESULTS.md).
 - **Deterministic assertions check form, not meaning.** "No te preocupes: te devolveremos la parte proporcional" passed the old refund regex. EC-005 and EC-006 now use a model-graded check, calibrated at 20/20 against human labels on a small set written by the same person who wrote the rubric (see [RESULTS.md](RESULTS.md)). The other cases are still rule-based.
 - **The judge only sees cached answers offline.** A new answer needs `JUDGE_LIVE=1` and an API key; without them the check fails with a clear message instead of passing silently.
+- **Cross-judge bias & rationale audit (`EXP-01`).** To test same-vendor judge bias, all 72 recorded answers were re-graded by `gemini-3.6-flash` (returned by the `gemini-3.5-flash` endpoint) and `qwen/qwen3.8-27b` (`judge_bias_audit.py`). See [EXP01_BIAS_AUDIT.md](EXP01_BIAS_AUDIT.md) for the DiD decomposition, Catalan rationale hallucinations, and monolithic-vs.-atomic judge comparison.
 - **The language check is a word-list heuristic** (function words that exist in one language but not the other). It catches a switch such as D-021; it is not a language identifier.
 - **The register check only sees explicit forms** ("usted", "su perfil", "vostè", "el seu compte"). A bare formal imperative ("Configure") is not detected.
 
@@ -131,5 +134,9 @@ To measure the effect of the grounded prompt, `prompt_baseline.yaml` keeps the s
 | `recorded/judge_verdicts.json` | Cached judge verdicts |
 | `recorded/human_review.csv` | Automatic result and human verdict for all 72 recorded answers (4 models) |
 | `RESULTS.md` | Results of the Gemini and OpenRouter runs, case-by-case review and judge calibration |
+| `EXP01_BIAS_AUDIT.md` | Cross-judge bias & Catalan rationale audit across all 72 recorded answers (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`) |
+| `judge_bias_audit.py` | Cross-judge audit script (replays cached verdicts offline by default; supports `--judge` and `JUDGE_LIVE=1`) |
+| `recorded/exp01_bias_verdicts.json` | Cached verdicts and rationales for all 72 answers across both judges (144 verdicts) |
+| `recorded/exp01_bias_comparison.csv` | Row-by-row comparison table (human vs. Gemini vs. Qwen) exported by `judge_bias_audit.py` |
 
 *Author: Eduard Aliod Gil. Self-initiated portfolio project, November 2026.*

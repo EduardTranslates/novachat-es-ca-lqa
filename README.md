@@ -4,7 +4,7 @@
 
 🚀 [**Try the Live Interactive Web App & AI Sandbox**](https://novachat-es-ca-lqa.vercel.app/)
 
-Jump to: [Live App & Screenshots](#7-interactive-live-web-app) · [Defect Log Sample](#4-defect-log-sample) · [Python UI Checker](#6-automated-python-lqa-checker) · [Real-Model Evaluation (4 LLMs)](#8-evaluation-on-real-models-4-llms--6-runs--72-answers) · [Full Eval & Judge Report](evals/RESULTS.md) · [Authorship Note](#authorship--ai-assistance-note)
+Jump to: [Live App & Screenshots](#7-interactive-live-web-app) · [Defect Log Sample](#4-defect-log-sample) · [Python UI Checker](#6-automated-python-lqa-checker) · [Real-Model Evaluation (4 LLMs)](#8-evaluation-on-real-models-4-llms--6-runs--72-answers) · [Full Eval & Judge Report](evals/RESULTS.md) · [Authorship Note](#authorship--ai-assistance-note)· [Cross-Judge Bias Audit (EXP-01)](evals/EXP01_BIAS_AUDIT.md)
 
 ---
 
@@ -196,6 +196,7 @@ Evaluation architecture, MQM audit, defect rationales, two bilingual ES/CA gloss
 | [`evals/RESULTS.md`](evals/RESULTS.md) | Case-by-case evaluation report, human review analysis, judge calibration & limitations |
 | [`evals/recorded/human_review.csv`](evals/recorded/human_review.csv) | Automatic result and human verdict for all 72 recorded answers across 4 models |
 | [`novachat-dashboard`](https://github.com/EduardTranslates/novachat-dashboard) | Companion Next.js + Vercel Python Serverless interactive web app & CI integrity tests |
+| `evals/EXP01_BIAS_AUDIT.md` | Cross-judge bias & Catalan rationale audit (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`, 72 answers, offline reproducible via `judge_bias_audit.py`) |
 
 ---
 
@@ -209,9 +210,11 @@ Evaluation architecture, MQM audit, defect rationales, two bilingual ES/CA gloss
 
 ## 12. License & Author
 
-Released under the [MIT License](LICENSE).
+Unless otherwise noted, the original code and accompanying documentation in this repository are released under the [MIT License](LICENSE).
 
-**Author:** Eduard Aliod Gil — AI QA Reviewer & Localization Specialist (`ES / CA / EN`)  
+Third-party materials and model-generated outputs are not covered by this license grant. Model-generated outputs include the recorded answers in `evals/recorded/responses.json`, the real Gemini answers in `evals/judge_calibration.jsonl`, and the judge verdicts and rationales in `evals/recorded/judge_verdicts.json`, `evals/recorded/judge_calibration_results.csv`, `evals/recorded/exp01_bias_verdicts.json`, and `evals/recorded/exp01_bias_comparison.csv`.
+
+**Author:** Eduard Aliod Gil — AI QA Reviewer & Localization Specialist (`ES / CA / EN`)
 🔗 [LinkedIn](https://www.linkedin.com/in/eduardtranslates) · 🚀 [Live NovaChat App](https://novachat-es-ca-lqa.vercel.app/) · 📩 eduardtranslates@gmail.com
 
 *Self-initiated portfolio project · September–November 2026.*
