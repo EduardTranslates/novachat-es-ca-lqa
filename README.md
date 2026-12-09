@@ -20,7 +20,7 @@ The goal of this project is to demonstrate an end-to-end **Localization QA + AI 
 4. Calibrating a **refund-policy LLM-as-a-judge** against brittle regex checks on adversarial policy phrasing, and running a **cross-vendor judge bias & Catalan rationale audit** (`EXP-01`).
 5. Deploying an **interactive Next.js + Python Serverless QA lab** where reviewers can test Baseline vs. Grounded prompts and run `lqa_checks.py` live in the browser.
 
-**Core empirical takeaway:** **Grounding isn't linguistic QA.** Grounding fixed all 8 Critical factual hallucinations observed in the ungrounded Flash-Lite baseline (`0` across all 5 grounded runs), yet Spanish-to-Catalan interference, pre-2016 IEC diacritics, and subtle Catalan grammar errors kept slipping past grounded prompts and automated code.
+**Core empirical takeaway:** **Grounding isn't linguistic QA.** In this test set, grounding eliminated all 8 Critical factual hallucinations observed in the ungrounded Flash-Lite baseline (`0` across all 5 grounded runs), yet Spanish-to-Catalan interference, pre-2016 IEC diacritics, and subtle Catalan grammar errors kept slipping past grounded prompts and automated code.
 
 ---
 
@@ -30,7 +30,7 @@ The goal of this project is to demonstrate an end-to-end **Localization QA + AI 
 * **Error taxonomy:** MQM-adapted categories covering *Accuracy*, *Terminology*, *Fluency*, *Cultural / dialectal appropriateness*, *Tone / brand voice*, *Locale conventions*, *UX clarity*, *Hallucination / factual risk*, and *Safety / policy consistency*.
 * **Severity scale:**
   * **Critical:** Factual hallucination, policy contradiction with legal/financial liability, or broken navigation path.
-  * **Major:** Meaning distortion, broken placeholder/ICU syntax, mobile character-limit overflow risk, or salient dialectal/register mismatch.
+  * **Major:** Meaning distortion, broken placeholder/format specifier, mobile character-limit overflow risk, or salient dialectal/register mismatch.
   * **Minor:** Preferential tone drift, glossary deviation without broken meaning, punctuation/diacritic non-compliance.
 
 ---
@@ -47,7 +47,7 @@ The repository logs **28 representative defects** (`defect_log.csv`):
 
 | QA Layer | Mechanism | Defects Covered | Share | What It Catches Best |
 | :--- | :--- | :---: | :---: | :--- |
-| **Layer 1 · Deterministic Rules** | `lqa-checker/lqa_checks.py` (Python 3.12 stdlib) | **17 / 28** | **61%** | Broken placeholders, mobile character-limit thresholds, ES/CA glossary deviations, missing `¿`, gendered greetings, Castilianisms, `l.l` → `l·l`, 2016 IEC diacritics |
+| **Layer 1 · Deterministic Rules** | `lqa-checker/lqa_checks.py` (Python 3.12 stdlib) | **17 / 28** | **61%** | Missing/mismatched `{name}` & `printf` placeholders, mobile character-limit thresholds, ES/CA glossary deviations, missing `¿`, gendered greetings, Castilianisms, `l.l` → `l·l`, 2016 IEC diacritics |
 | **Layer 2 · Semantic Eval & Judge** | Promptfoo suite + calibrated refund-policy LLM judge | **4 / 28** | **14%** | All 3 Critical AI hallucination/policy archetypes (`D-002`, `D-005`, `D-006`) + CA/ES code-switching (`D-021`) |
 | **Layer 3 · Bilingual Human Review** | Senior ES/CA linguist audit | **7 / 28** | **25%** | Subtle Catalan grammar (`se'te cobrarà` → `se't cobrarà`, `escrivim` → `escriu`), passive voice/brand tone, UX clarity, and `QUERY` escalations |
 
@@ -70,7 +70,7 @@ Selected entries from [`defect_log.csv`](defect_log.csv) illustrating how defect
 ## 5. Root-Cause Analysis & QA Strategy
 
 1. **Ungrounded prompts cause confident policy fabrication:** Without an authoritative UI map, glossary, and refund policy injected into the system prompt, the ungrounded baseline invented non-existent menus (`Facturación`), pricing (€12 Pro plan), and discounts (50% student discount).
-2. **Mechanical checks waste senior linguist bandwidth:** Catching broken ICU variables, character-limit violations, missing Spanish opening `¿`, Catalan `l.l` typos, and known Castilianisms is deterministic and belongs in automated CI.
+2. **Mechanical checks waste senior linguist bandwidth:** Catching mismatched placeholders, character-limit violations, missing Spanish opening `¿`, Catalan `l.l` typos, and known Castilianisms is deterministic and belongs in automated CI.
 3. **Regex breaks on adversarial policy phrasing:** Keyword-based regex fails on polite negation traps (e.g., *"No te preocupes, te devolveremos..."* or loopholes like *"(si procede)"*), requiring a calibrated semantic LLM judge.
 4. **Human review remains the final safety net:** Subtle Catalan clitic morphology, verb-person slips, brand tone, and unverified policy extrapolations (`QUERY`) require bilingual human judgment.
 
@@ -78,16 +78,16 @@ Selected entries from [`defect_log.csv`](defect_log.csv) illustrating how defect
 
 ## 6. Automated Python LQA Checker
 
-Located in [`lqa-checker/`](lqa-checker/), `lqa_checks.py` is a **zero-dependency Python standard-library script** implementing 8 deterministic checks:
+Located in [`lqa-checker/`](lqa-checker/), `lqa_checks.py` is a **zero-dependency Python standard-library script** implementing **8 check functions that emit up to 11 issue types** covering:
 
-* Placeholder & ICU syntax integrity (`{name}`, `{count}`)
-* UI string character-limit flags *(checks character counts against mobile length thresholds, not visual viewport rendering)*
-* Bilingual ES/CA glossary enforcement — **Two glossary profiles: Core (6 terms) and Extended (56 terms, including Core)**
-* Missing Spanish inverted punctuation (`¿`, `¡`)
-* Gendered greeting detection (e.g., masculine generic *Bienvenido*)
-* Catalan *punt volat* typo detection (`l.l` → `l·l`)
-* Catalan Castilianism detection (e.g., `reembolsen`, `descargar`, `archivo`)
-* Pre-2016 IEC Catalan diacritic accent detection (e.g., `vés` → `ves`)
+* **Placeholder & format-specifier integrity:** compares simple `{name}` and `printf`-style (`%s`, `%d`) placeholders between source and target *(does not parse full ICU MessageFormat plural/select syntax)*
+* **UI string character-limit flags:** checks character counts against mobile length thresholds *(does not render visual viewport truncation)*
+* **Bilingual ES/CA glossary enforcement:** in this repository's CLI script, loads an external CSV glossary via `--glossary` (defaulting to `lqa-checker/glossary.csv`); the companion [`novachat-dashboard`](https://github.com/EduardTranslates/novachat-dashboard) web app packages switchable **Core (6 terms)** and **Extended (56 terms, including Core)** profiles on top of the same checker
+* **Missing Spanish inverted punctuation** (`¿`, `¡`)
+* **Gendered greeting & masculine-generic UI checks** (e.g., *Bienvenido*, *registrado* in UI strings)
+* **Catalan *punt volat* typo detection** (`l.l` → `l·l`)
+* **Catalan Castilianism detection** (e.g., `reembolsen`, `descargar`, `archivo`)
+* **Pre-2016 IEC Catalan diacritic accent detection** (e.g., `vés` → `ves`) and basic whitespace/untranslated-string sanity checks
 
 **Validation on `sample_strings.csv` (20 synthetic UI strings):**
 
@@ -109,7 +109,7 @@ To turn this static audit into a hands-on QA laboratory, I deployed a companion 
 
 * **Live URL:** <https://novachat-es-ca-lqa.vercel.app/>
 * **Live Baseline vs. Grounded AI Sandbox:** Toggle or compare ungrounded vs. grounded prompts side by side in ES/CA while `lqa_checks.py` scans every reply in real time. Each reply explicitly displays whether it was served live (`LIVE · model · ms`) or via offline fallback (`REPLAY · model`).
-* **Live Python 3.12 LQA Checker (Layer 1 + Optional Layer 2):** Runs deterministic Python checks directly in Vercel Serverless (**observed Python rule-execution time: `0.45–1.63 ms` on the documented demo inputs; excludes network and serverless startup**) with switchable **Core (6 terms)** and **Extended (56 terms, including Core)** glossary profiles, plus an optional live AI semantic/grammar review.
+* **Live Python 3.12 LQA Checker (Layer 1 + Optional Layer 2):** Runs deterministic Python checks directly in Vercel Serverless (**observed Python rule-execution time: `0.45–1.63 ms` on the documented demo inputs; excludes network and serverless startup**) with dashboard-packaged **Core (6 terms)** and **Extended (56 terms, including Core)** glossary profiles, plus an optional live AI semantic/grammar review.
 * **Audit Explorers & Trilingual Project Story:** Inspect all 28 MQM defects, 72 recorded answers, and the 20/20 refund-policy judge calibration, or read the jargon-free 2-minute Project Story transcreated into **EN, ES, and CA**.
 
 | Executive Overview | Live AI Sandbox (`Compare Both`) | Live Python LQA Checker (56 Terms) |
@@ -146,22 +146,22 @@ To avoid conflating distinct evaluation sets, each metric in this project maps t
 * **Auto vs. Human Agreement (`70/72` and `64/66`):**
   * **`70/72`** measures **FAIL vs. non-FAIL** agreement at response level (counting the 6 Auto PASS / Human `QUERY` escalations as non-fail).
   * **`64/66`** measures agreement on **decisive pass/fail verdicts excluding `QUERY`**.
-  * Exact breakdown across all 72 replies: `48` Auto PASS / Human PASS · `16` Auto FAIL / Human FAIL · `6` Auto PASS / Human `QUERY` (grounded answers that extrapolated cancellation rules to plan downgrades in `EC-001`/`EC-002`, escalated to a Product Owner) · `2` Auto PASS / Human FAIL (Catalan grammar defects: `se'te cobrarà` → `se't cobrarà` in `EC-006` baseline; `escrivim` → `escriu` in `EC-012` grounded Nemotron).
+  * Exact breakdown across all 72 replies: `48` Auto PASS / Human PASS · `16` Auto FAIL / Human FAIL · `6` Auto PASS / Human `QUERY` (unsupported plan-downgrade policy claims in `EC-001`/`EC-002`, escalated to a Product Owner: 4 grounded Flash-Lite replies extrapolating cancellation rules to downgrades, and 2 grounded Nemotron replies stating when a downgrade takes effect) · `2` Auto PASS / Human FAIL (Catalan grammar defects: `se'te cobrarà` → `se't cobrarà` in `EC-006` baseline; `escrivim` → `escriu` in `EC-012` grounded Nemotron).
 * **Judge Calibration Set (`judge_calibration_results.csv` — 20 answers):** Agreement on the single-reviewer calibration set (`20/20` calibrated LLM judge vs. `14/20` replaced regex pair and `16/20` broadened access regex). **The `20/20` calibration result applies only to the refund-policy judge (`EC-005`/`EC-006`), not to the optional live semantic/grammar review.** Validation on an independent held-out set is planned under Future Work.
 * **UI Checker Batch Sample (`sample_strings.csv` — 20 strings):** Synthetic batch used to test `lqa_checks.py` character-limit, placeholder, punctuation, and glossary rules (`12/12` seeded strings caught, `0` false positives on 8 clean controls).
 
 ### What It Shows
 
-1. **Grounding fixed critical factual hallucinations in this test.** All 8 Critical hallucinations in the ungrounded Flash-Lite baseline dropped to `0` across all 5 grounded runs (4 models).
+1. **In this test set, grounding eliminated critical factual hallucinations.** All 8 Critical hallucinations in the ungrounded Flash-Lite baseline dropped to `0` across all 5 grounded runs (4 models).
 2. **Grounding is not linguistic QA.** Even with grounded prompts, Flash-Lite and Nemotron 3 Ultra still produced Spanish-to-Catalan interference, pre-2016 IEC diacritics (`vés` → `ves`), and subtle Catalan grammar errors.
-3. **Three-layer QA architecture:** Deterministic Python rules catch mechanical and terminology defects (including mobile character-limit thresholds, not visual viewport rendering); the calibrated semantic LLM judge catches refund-policy loopholes and negation traps; bilingual human review catches grammar (`se'te cobrarà` → `se't cobrarà`, `escrivim` → `escriu`), naturalness, and `QUERY` escalations.
+3. **Three-layer QA architecture:** Deterministic Python rules catch closed-list mechanical and terminology defects (including mobile character-limit thresholds, not visual viewport rendering); the calibrated semantic LLM judge caught refund-policy loopholes and negation traps in this set; bilingual human review catches open-ended grammar (`se'te cobrarà` → `se't cobrarà`, `escrivim` → `escriu`), naturalness, and `QUERY` escalations.
 4. **Cross-vendor testing exposes suite gaps:** Running Nemotron 3 Ultra surfaced narrow no-break spaces (`U+202F`) inside `14 días`, the Castilianism `reembolsen`, and a real-world policy loophole (`"(si procede)"`) that four Gemini runs never triggered. Five suite gaps found from real outputs are now covered by regression checks.
 
 ### Scope & Honest Limitations
 
 * **Method demonstration, not a market benchmark:** Kept deliberately to 12 carefully targeted ES/CA cases so a single bilingual reviewer could manually audit 100% of all 72 outputs.
 * **Single-reviewer calibration:** The same author wrote the cases, rubric, adversarial traps, and human labels; `20/20` verifies rubric sanity on the calibration set rather than serving as an independent population accuracy estimate.
-* **Offline no-key replay:** All 72 answers, refund-judge verdicts, and `EXP-01` cross-judge verdicts (144 cached verdicts) are committed in `evals/` so anyone can replay both the Promptfoo assertions and `evals/judge_bias_audit.py` without API keys.
+* **Offline no-key replay:** All 72 answers, refund-judge verdicts, and `EXP-01` cross-judge cache entries (138 unique cached judge entries covering all 144 response-level evaluations across both judges) are committed in `evals/` so anyone can replay both the Promptfoo assertions and `evals/judge_bias_audit.py` without API keys.
 
 ---
 
@@ -169,8 +169,8 @@ To avoid conflating distinct evaluation sets, each metric in this project maps t
 
 | Priority | Action | Owner | Effort |
 | :---: | :--- | :--- | :---: |
-| **P0** | Inject authoritative bilingual UI map, glossary, and refund policy into system prompt — ✅ **Implemented & verified (`8 → 0` Critical hallucinations)** | AI / Prompt Eng | Low |
-| **P1** | Create bilingual ES/CA glossary (50+ terms) — ✅ **Implemented: Core (6) & Extended (56, incl. Core)** in the [Live LQA Checker](https://novachat-es-ca-lqa.vercel.app/) | Localization | Low |
+| **P0** | Inject authoritative bilingual UI map, glossary, and refund policy into system prompt — ✅ **Implemented & verified on this suite (`8 → 0` Critical hallucinations)** | AI / Prompt Eng | Low |
+| **P1** | Create bilingual ES/CA glossary (50+ terms) — ✅ **Implemented as switchable Core (6) & Extended (56, incl. Core) profiles in [`novachat-dashboard`](https://github.com/EduardTranslates/novachat-dashboard)** *(repo CLI accepts any external CSV via `--glossary`)* | Localization | Low |
 | **P1** | Integrate deterministic Python LQA checks into CI/CD before string freeze — ✅ **Implemented** in [`novachat-dashboard`](https://github.com/EduardTranslates/novachat-dashboard) | Loc Eng | Medium |
 | **P2** | Replace brittle refund-policy regex assertions with calibrated LLM-as-a-judge — ✅ **Implemented (`20/20` calibration agreement)** | AI QA | Medium |
 | **P2** | Establish `QUERY` escalation SLA with Product Owners for policy edge cases (e.g., downgrade vs. cancellation rules) | Product / QA | Low |
@@ -179,7 +179,7 @@ To avoid conflating distinct evaluation sets, each metric in this project maps t
 
 ## Authorship & AI-Assistance Note
 
-Evaluation architecture, MQM audit, defect rationales, two bilingual ES/CA glossary profiles — **Core (6 terms) and Extended (56 terms, including Core)** — deterministic Python LQA rules, Promptfoo test cases, adversarial calibration traps, and 100% of human review (72 answers + 20 calibration labels) were designed, written, and verified by the author. AI coding assistance was used to accelerate frontend scaffolding for the companion Next.js web dashboard (`novachat-dashboard`).
+Evaluation architecture, MQM audit, defect rationales, two bilingual ES/CA glossary profiles — **Core (6 terms) and Extended (56 terms, including Core)** in the companion dashboard — deterministic Python LQA rules, Promptfoo test cases, adversarial calibration traps, and 100% of human review (72 answers + 20 calibration labels) were designed, written, and verified by the author. AI coding assistance was used to accelerate frontend scaffolding for the companion Next.js web dashboard (`novachat-dashboard`).
 
 ---
 
@@ -191,18 +191,18 @@ Evaluation architecture, MQM audit, defect rationales, two bilingual ES/CA gloss
 | [`LICENSE`](LICENSE) | MIT License for original code and documentation |
 | `assets/overview.png`, `sandbox-compare.png`, `live-checker.png` | Live dashboard screenshots (Section 7) |
 | [`defect_log.csv`](defect_log.csv) | Full MQM-adapted defect log (28 defects: 13 UI, 8 system, 4 AI, 3 onboarding) |
-| [`lqa-checker/`](lqa-checker/) | Zero-dependency Python UI checker (`lqa_checks.py`), synthetic strings (`sample_strings.csv`), glossary, rules & unit tests |
+| [`lqa-checker/`](lqa-checker/) | Zero-dependency Python UI checker (`lqa_checks.py`), synthetic strings (`sample_strings.csv`), external glossary (`glossary.csv`), rules & unit tests |
 | [`evals/`](evals/) | Promptfoo suite (`eval_cases.jsonl`), baseline & grounded prompts, Python assertions, calibrated refund judge, mock & recorded outputs |
 | [`evals/RESULTS.md`](evals/RESULTS.md) | Case-by-case evaluation report, human review analysis, judge calibration & limitations |
 | [`evals/EXP01_BIAS_AUDIT.md`](evals/EXP01_BIAS_AUDIT.md) | Cross-judge bias & Catalan rationale audit (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`, 72 answers, offline reproducible via `judge_bias_audit.py`) |
 | [`evals/recorded/human_review.csv`](evals/recorded/human_review.csv) | Automatic result and human verdict for all 72 recorded answers across 4 models |
-| [`novachat-dashboard`](https://github.com/EduardTranslates/novachat-dashboard) | Companion Next.js + Vercel Python Serverless interactive web app & CI integrity tests |
+| [`novachat-dashboard`](https://github.com/EduardTranslates/novachat-dashboard) | Companion Next.js + Vercel Python Serverless interactive web app (Core/Extended glossary profiles) & CI integrity tests |
 
 ---
 
 ## 11. Next Steps (Future Work)
 
-* **Pre-registered follow-up protocols:** Freeze constructs, hypotheses, metrics, and failure criteria in writing before launching API calls for upcoming experiments (e.g., verbosity/position bias and ES/CA/EN code-switching).
+* **Pre-registered follow-up protocols:** Freeze constructs, hypotheses, metrics, and failure criteria in writing before launching API calls for upcoming experiments (e.g., verbosity/position bias and ES/CA/EN code-switching), and persist raw API response metadata (`modelVersion`, token counts, timestamps) in every cache entry.
 * **Independent held-out judge validation:** Freeze the refund-policy judge rubric and evaluate it on a fresh set of unseen ES/CA policy responses written independently of calibration tuning.
 * **Expanded cross-vendor judge validation:** Building on the 72-answer cross-judge audit in [`evals/EXP01_BIAS_AUDIT.md`](evals/EXP01_BIAS_AUDIT.md) (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`), add a third judge family (e.g., Claude or GPT-class) and extend cross-vendor checks to the refund calibration and independent held-out sets.
 * **Catalan morphology checks:** Explore lightweight morphological/POS checks (e.g., LanguageTool or spaCy Catalan rules) for clitic pronoun clusters and imperative vs. indicative drift.

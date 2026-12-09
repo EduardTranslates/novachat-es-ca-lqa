@@ -20,7 +20,7 @@ python judge_bias_audit.py                                  # cross-judge bias &
 
 None of the commands above require an API key.
 
-The Python checks and cached judge replays need no network (`judge_bias_audit.py` replays all 144 cached verdicts from `recorded/exp01_bias_verdicts.json`, prints agreement and DiD metrics against `recorded/human_review.csv`, and refreshes `recorded/exp01_bias_comparison.csv`). The first `npx` invocation needs Internet to install Promptfoo. For the tested version, replace `promptfoo@latest` with `promptfoo@0.121.20`. Judge cache writes use `fcntl` on Unix and `msvcrt` on Windows; the Windows branch has simulated unit coverage, not a native Windows validation run.
+The Python checks and cached judge replays need no network (`judge_bias_audit.py` replays 138 unique cached judge entries from `recorded/exp01_bias_verdicts.json` across 144 response-level evaluations, prints agreement and DiD metrics against `recorded/human_review.csv`, and refreshes `recorded/exp01_bias_comparison.csv`). The first `npx` invocation needs Internet to install Promptfoo. For the tested version, replace `promptfoo@latest` with `promptfoo@0.121.20`. Judge cache writes use `fcntl` on Unix and `msvcrt` on Windows; the Windows branch has simulated unit coverage, not a native Windows validation run.
 
 Requires Python 3 and a Node.js version supported by Promptfoo (see the [installation guide](https://www.promptfoo.dev/docs/installation/)). Built and run with Promptfoo 0.121.20.
 
@@ -33,8 +33,8 @@ Run one locale only: `npx promptfoo@latest eval --filter-metadata locale=ca-ES`
 | System prompt | `prompt.yaml` | The source of truth: UI map, glossary and policies for both locales. This is the P0 fix from the case study. |
 | Test cases | `eval_cases.jsonl` | 12 cases, one JSON object per line: a user question plus fact and policy assertions. |
 | Model-graded check | `judge.py` | EC-005/006 only: a second model (`gemini-3.5-flash`) checks the answer against a written refund rubric. Verdicts are cached, so it runs offline. |
-| Global checks | `promptfooconfig.yaml` → `assertions.py` | Four linguistic checks applied to every answer: stays in the user's language, informal register, no masculine generics, Catalan orthography (Castilianisms such as "Ajustes" or "disfruta", pre-2016 diacritics such as "vés"). |
-| Cross-judge audit | `judge_bias_audit.py` | Follow-up audit (`EXP-01`): compares two independent monolithic judges (`gemini-3.6-flash` via the `gemini-3.5-flash` endpoint vs. `qwen/qwen3.8-27b`) across all 72 recorded answers against human labels. Replays cached verdicts offline by default. |
+| Global checks | `promptfooconfig.yaml` → `assertions.py` | Four linguistic checks applied to every answer: stays in the user's language, informal register, no masculine generics in greetings, Catalan orthography (Castilianisms such as "Ajustes" or "disfruta", pre-2016 diacritics such as "vés"). |
+| Cross-judge audit | `judge_bias_audit.py` | Follow-up audit (`EXP-01`): compares two independent monolithic judges (Gemini via the `gemini-3.5-flash` endpoint vs. `qwen/qwen3.8-27b`) across all 72 recorded answers against human labels. Replays 138 unique cached entries (covering all 144 evaluations) offline by default. |
 
 Each line of `eval_cases.jsonl` looks like this (wrapped here for reading):
 
@@ -93,10 +93,11 @@ Real answers still found five gaps the mocks had not (three in the Gemini runs, 
 
 - **Small sample.** 12 cases, 4 models, 1 or 2 runs each. The real runs show how the suite behaves; they are not a benchmark.
 - **Temperature 0 is not deterministic.** The same case passed in one run and failed in another. One passing run proves little.
-- **Rules miss what nobody listed.** Human review of the real answers found Catalan errors no assertion flagged (for example "se'te cobrarà" for "se't cobrarà"). See [RESULTS.md](RESULTS.md).
-- **Deterministic assertions check form, not meaning.** "No te preocupes: te devolveremos la parte proporcional" passed the old refund regex. EC-005 and EC-006 now use a model-graded check, calibrated at 20/20 against human labels on a small set written by the same person who wrote the rubric (see [RESULTS.md](RESULTS.md)). The other cases are still rule-based.
+- **Prompt vs. editorial evaluation spec.** Some linguistic quality standards audited in `RESULTS.md` (post-2016 IEC Catalan orthography, central Catalan dialectal consistency, non-gendered wording outside greetings) are not explicitly written into the historical `prompt.yaml`, which is left untouched to preserve run provenance.
+- **Rules miss what nobody listed and check form, not full semantics.** Human review of the real answers found Catalan errors no assertion flagged (for example "se'te cobrarà" for "se't cobrarà"). Deterministic assertions also have narrow semantic scope: timeframe regexes do not fully distinguish *"up to"* from *"at least"*, `EC-008` checks specific affirmative openings rather than every contradictory confirmation, and onboarding checks verify glossary presence rather than step order.
+- **Calibrated LLM judge scope.** "No te preocupes: te devolveremos la parte proporcional" passed the old refund regex. EC-005 and EC-006 now use a model-graded check, calibrated at 20/20 against human labels on a small set written by the same person who wrote the rubric (see [RESULTS.md](RESULTS.md)). The other cases are still rule-based.
 - **The judge only sees cached answers offline.** A new answer needs `JUDGE_LIVE=1` and an API key; without them the check fails with a clear message instead of passing silently.
-- **Cross-judge bias & rationale audit (`EXP-01`).** To test same-vendor judge bias, all 72 recorded answers were re-graded by `gemini-3.6-flash` (returned by the `gemini-3.5-flash` endpoint) and `qwen/qwen3.8-27b` (`judge_bias_audit.py`). See [EXP01_BIAS_AUDIT.md](EXP01_BIAS_AUDIT.md) for the DiD decomposition, Catalan rationale hallucinations, and monolithic-vs.-atomic judge comparison.
+- **Cross-judge bias & rationale audit (`EXP-01`).** To test same-vendor judge bias, all 72 recorded answers were re-graded via the `gemini-3.5-flash` endpoint (which resolved live to `gemini-3.6-flash`, though v1 cache entries did not persist `modelVersion`) and `qwen/qwen3.8-27b` (`judge_bias_audit.py`). See [EXP01_BIAS_AUDIT.md](EXP01_BIAS_AUDIT.md) for the DiD decomposition, Catalan rationale hallucinations, and monolithic-vs.-atomic judge comparison.
 - **The language check is a word-list heuristic** (function words that exist in one language but not the other). It catches a switch such as D-021; it is not a language identifier.
 - **The register check only sees explicit forms** ("usted", "su perfil", "vostè", "el seu compte"). A bare formal imperative ("Configure") is not detected.
 
@@ -134,9 +135,9 @@ To measure the effect of the grounded prompt, `prompt_baseline.yaml` keeps the s
 | `recorded/judge_verdicts.json` | Cached judge verdicts |
 | `recorded/human_review.csv` | Automatic result and human verdict for all 72 recorded answers (4 models) |
 | [`RESULTS.md`](RESULTS.md) | Results of the Gemini and OpenRouter runs, case-by-case review and judge calibration |
-| [`EXP01_BIAS_AUDIT.md`](EXP01_BIAS_AUDIT.md) | Cross-judge bias & Catalan rationale audit across all 72 recorded answers (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`) |
+| [`EXP01_BIAS_AUDIT.md`](EXP01_BIAS_AUDIT.md) | Cross-judge bias & Catalan rationale audit across all 72 recorded answers (`gemini-3.6-flash` observed vs. `qwen/qwen3.8-27b`) |
 | `judge_bias_audit.py` | Cross-judge audit script (replays cached verdicts offline by default; supports `--judge` and `JUDGE_LIVE=1`) |
-| `recorded/exp01_bias_verdicts.json` | Cached verdicts and rationales for all 72 answers across both judges (144 verdicts) |
-| `recorded/exp01_bias_comparison.csv` | Row-by-row comparison table (human vs. Gemini vs. Qwen) exported by `judge_bias_audit.py` |
+| `recorded/exp01_bias_verdicts.json` | 138 unique cached judge entries (69 unique prompts × 2 judges) covering all 144 response-level evaluations |
+| `recorded/exp01_bias_comparison.csv` | Row-by-row comparison table (human vs. Gemini vs. Qwen, 72 rows × 2 judges = 144 evaluations) exported by `judge_bias_audit.py` |
 
 *Author: Eduard Aliod Gil. Self-initiated portfolio project, November 2026.*

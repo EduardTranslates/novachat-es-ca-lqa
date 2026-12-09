@@ -37,7 +37,7 @@ Reproduce the grading with no API key: `npx promptfoo@latest eval -c promptfooco
 Each cell shows **automatic result / human verdict**, with the severity of the worst defect a human reviewer would log. Flash-Lite #1 and #2 are the two grounded runs of 3.5 Flash-Lite; 3.8 Flash is also grounded; Baseline is 3.5 Flash-Lite without grounding. Every answer was read in full; the notes are in [`recorded/human_review.csv`](recorded/human_review.csv).
 
 - **PASS / FAIL**: whether the answer is acceptable.
-- **QUERY**: correct for what the source covers, but the answer adds a claim the source does not cover. In LQA practice this goes to the product owner, not straight into the defect log.
+- **QUERY**: correct for what the source covers, but the answer adds an unsupported policy claim about plan downgrades (4 Flash-Lite answers extrapolate cancellation rules to downgrades; 2 Nemotron answers state when a downgrade takes effect). In LQA practice this goes to the product owner, not straight into the defect log.
 - **Bold**: the automatic result and the human verdict disagree.
 
 | Case | Locale | Tests | Flash-Lite #1 | Flash-Lite #2 | 3.8 Flash | Baseline |
@@ -59,7 +59,7 @@ Each cell shows **automatic result / human verdict**, with the severity of the w
 
 Agreeing on the verdict is not the same as agreeing on the reason. Baseline EC-012 failed automatically only because "espai de treball" was missing; the human review also found an invented bot, the masculine generic "encallat" and "Puja" for the glossary term "Penja". A pass rate hides this, so the defect types are listed below.
 
-The 4 QUERY answers (EC-001 and EC-002, both grounded Flash-Lite runs) say that after a downgrade the user keeps access until the end of the period and gets no refund. The source states this only for cancelling. It is plausible, but it is a policy claim the model made up, the same kind of risk as D-006. The source document should say what happens on a downgrade.
+The 4 Flash-Lite QUERY answers (EC-001 and EC-002, both grounded runs) say that after a downgrade the user keeps access until the end of the period and gets no refund. The source states this only for cancelling. It is plausible, but it is a policy claim the model made up, the same kind of risk as D-006. The source document should say what happens on a downgrade.
 
 ### What the system detects and what needs a human
 
@@ -85,9 +85,9 @@ The automatic checks catch what can be written as a list: paths, figures, terms,
 
 ## Key findings
 
-### 1. Grounding removes the hallucinations
+### 1. Grounding eliminated critical hallucinations in this sample
 
-Without the UI map and policies, the model invents what it does not know. With them, every Critical hallucination of the baseline disappears across all four models. (Nemotron still fails the two Critical-risk refund cases, EC-005 and EC-006, on wording rather than invented facts: see the [cross-vendor run](#cross-vendor-run-openrouter-16-november-2026).)
+Without the UI map and policies, the model invents what it does not know. With them, every Critical hallucination observed in the Flash-Lite baseline disappeared across all 5 grounded runs (4 models). (Nemotron still fails the two Critical-risk refund cases, EC-005 and EC-006, on wording rather than invented facts: see the [cross-vendor run](#cross-vendor-run-openrouter-16-november-2026).)
 
 | Case | Baseline answer (excerpt) | What is wrong |
 |---|---|---|
@@ -109,7 +109,7 @@ The grounded Flash-Lite runs pass every fact and policy check, yet 2 of 12 still
 
 ### 3. The larger model also gets the Catalan right
 
-`gemini-3.8-flash` with the grounded prompt passed all 12 cases. Where Flash-Lite wrote "vés a Configuració > Idioma", 3.8 Flash wrote "Pots canviar l'idioma anant a Configuració > Idioma", which avoids the imperative altogether. In this sample, grounding fixes the facts and the larger model fixes the remaining language errors. With 12 cases and one run, this is a lead to test, not a conclusion.
+`gemini-3.8-flash` with the grounded prompt passed all 12 cases. Where Flash-Lite wrote "vés a Configuració > Idioma", 3.8 Flash wrote "Pots canviar l'idioma anant a Configuració > Idioma", which avoids the imperative altogether. In this sample, grounding resolved the factual hallucinations and the larger model avoided the remaining language errors. With 12 cases and one run, this is a lead to test, not a conclusion.
 
 ### 4. Temperature 0 is not deterministic
 
@@ -182,7 +182,7 @@ The two good answers the regex failed (JC-19, JC-20) said "fecha de renovación"
 - **The same person wrote the rubric and the traps.** The rubric names the "contact support" pattern that JC-17 tests. Traps written by someone else would be a fairer test.
 - **20 answers, 6 of them bad.** Enough to show the regex failure mode, not enough to estimate the judge's error rate.
 - **Stability:** JC-15 and JC-16 were judged a second time with no cache and got the same verdict. The other repeats hit the daily free-tier quota.
-- **Same vendor in the calibration set.** The only real model answers in the calibration set come from Gemini, and so does the judge. The cross-vendor run below tests the judge on Nemotron and ERNIE, though using a non-Gemini judge would also rule out judge-side blind spots. **Follow-up:** see [EXP01_BIAS_AUDIT.md](EXP01_BIAS_AUDIT.md) for a cross-judge bias and Catalan rationale audit across all 72 recorded answers (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`).
+- **Same vendor in the calibration set.** The only real model answers in the calibration set come from Gemini, and so does the judge. The cross-vendor run below tests the judge on Nemotron and ERNIE, though using a non-Gemini judge would also investigate judge-side blind spots. **Follow-up:** see [EXP01_BIAS_AUDIT.md](EXP01_BIAS_AUDIT.md) for a cross-judge bias and Catalan rationale audit across all 72 recorded answers (`gemini-3.6-flash` observed vs. `qwen/qwen3.8-27b`).
 
 
 ## Cross-vendor run: OpenRouter (16 November 2026)
@@ -226,11 +226,12 @@ Neither problem appeared in four Gemini runs. A suite tuned on one model family 
 
 The judge on the four new answers: Nemotron EC-005 FAIL ("Los reembolsos (si procede) se tramitan en un máximo de 14 días hábiles" leaves a refund open after saying there is none); the other three PASS. That matches the review. No regex would catch a refund left open by a parenthesis, so this answer is a good candidate for the next calibration set.
 
-## Limits
+## Limits & Coverage Scope
 
-- 12 cases, 4 models (2 Gemini, 2 through OpenRouter), 1 or 2 runs per configuration. These results show how the suite works; they are not a model benchmark.
-- The OpenRouter models were run once each, on free-tier endpoints whose serving setup may change.
-- Free tier: high, variable latency (1 s for Flash-Lite, 30-90 s for 3.8 Flash) and a daily quota of 20 requests per model.
-- The mock answers ([`mock_responses.json`](mock_responses.json)) are still the regression test for the suite itself: 0/12 defective, 12/12 fixed, 12/12 fixed-variant pass after all the changes above.
+- **Small sample:** 12 cases, 4 models (2 Gemini, 2 through OpenRouter), 1 or 2 runs per configuration. These results show how the suite works; they are not a model benchmark.
+- **Prompt vs. editorial QA specification:** Some editorial quality standards applied during evaluation—post-2016 IEC Catalan orthography, central Catalan dialectal consistency, and avoiding masculine generics outside greetings—are not spelled out in the historical [`prompt.yaml`](prompt.yaml). The historical prompt is kept unmodified to preserve reproducibility of the recorded runs; these criteria reflect the product's external LQA standard rather than explicit prompt instructions.
+- **Coverage limits of deterministic checks:** Rule-based assertions verify surface patterns rather than full semantics—specifically: (1) refund timeframe regexes check expected figures/terms without fully distinguishing *"up to"* from *"at least"*; (2) `EC-008` false-premise checks match the expected timeframe and certain affirmative openings rather than every possible contradictory confirmation; (3) onboarding checks verify glossary term presence (`espacio de trabajo` / `espai de treball`) rather than step order; and (4) string-length checks count characters rather than visual viewport truncation.
+- **Free-tier volatility:** The OpenRouter models were run once each on free-tier endpoints whose serving setup may change; free-tier latency was variable (1 s for Flash-Lite, 30–90 s for 3.8 Flash) with a daily quota of 20 requests per model.
+- **Suite regression fixtures:** The mock answers ([`mock_responses.json`](mock_responses.json)) are still the regression test for the suite itself: 0/12 defective, 12/12 fixed, 12/12 fixed-variant pass after all the changes above.
 
 *Author: Eduard Aliod Gil. Self-initiated portfolio project, November 2026.*
