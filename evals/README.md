@@ -18,9 +18,9 @@ python calibrate_judge.py                                   # refund judge vs re
 python judge_bias_audit.py                                  # cross-judge bias & CA rationale audit (offline cache)
 ```
 
-Neither eval needs an API key.
+None of the commands above require an API key.
 
-The Python checks and cached judge replay need no network. The first `npx` invocation needs Internet to install Promptfoo. For the tested version, replace `promptfoo@latest` with `promptfoo@0.121.20`. Judge cache writes use `fcntl` on Unix and `msvcrt` on Windows; the Windows branch has simulated unit coverage, not a native Windows validation run.
+The Python checks and cached judge replays need no network (`judge_bias_audit.py` replays all 144 cached verdicts from `recorded/exp01_bias_verdicts.json`, prints agreement and DiD metrics against `recorded/human_review.csv`, and refreshes `recorded/exp01_bias_comparison.csv`). The first `npx` invocation needs Internet to install Promptfoo. For the tested version, replace `promptfoo@latest` with `promptfoo@0.121.20`. Judge cache writes use `fcntl` on Unix and `msvcrt` on Windows; the Windows branch has simulated unit coverage, not a native Windows validation run.
 
 Requires Python 3 and a Node.js version supported by Promptfoo (see the [installation guide](https://www.promptfoo.dev/docs/installation/)). Built and run with Promptfoo 0.121.20.
 
@@ -85,7 +85,7 @@ Real answers still found five gaps the mocks had not (three in the Gemini runs, 
 
 ## Three traps worth documenting
 
-1. **JavaScript regex does not understand accents.** Promptfoo's built-in `regex` runs in JavaScript, where `\b` and `\w` are ASCII-only: `\bvostè\b` does not match "Pot vostè canviar-ho". All checks on accented ES/CA words are therefore written in Python (`assertions.py`), where the same pattern works.
+1. **JavaScript regex does not understand accents.** Promptfoo's built-in `regex` runs in JavaScript, where `` and `\w` are ASCII-only: `vostè` does not match "Pot vostè canviar-ho". All checks on accented ES/CA words are therefore written in Python (`assertions.py`), where the same pattern works.
 2. **Typographic apostrophes.** A `contains "servei d'assistència"` check fails when the model writes `d’assistència` with a curly apostrophe, which models often do. The assertion accepts both.
 3. **UI rules do not transfer to free text.** The string checker flags "registrado" as a masculine generic. In a generated answer, "el correo registrado" is correct. The eval set uses a narrower list (greetings only), kept in the same `rules.json`.
 
@@ -133,8 +133,8 @@ To measure the effect of the grounded prompt, `prompt_baseline.yaml` keeps the s
 | `calibrate_judge.py`, `recorded/judge_calibration_results.csv` | Judge vs regex vs human, with results |
 | `recorded/judge_verdicts.json` | Cached judge verdicts |
 | `recorded/human_review.csv` | Automatic result and human verdict for all 72 recorded answers (4 models) |
-| `RESULTS.md` | Results of the Gemini and OpenRouter runs, case-by-case review and judge calibration |
-| `EXP01_BIAS_AUDIT.md` | Cross-judge bias & Catalan rationale audit across all 72 recorded answers (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`) |
+| [`RESULTS.md`](RESULTS.md) | Results of the Gemini and OpenRouter runs, case-by-case review and judge calibration |
+| [`EXP01_BIAS_AUDIT.md`](EXP01_BIAS_AUDIT.md) | Cross-judge bias & Catalan rationale audit across all 72 recorded answers (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`) |
 | `judge_bias_audit.py` | Cross-judge audit script (replays cached verdicts offline by default; supports `--judge` and `JUDGE_LIVE=1`) |
 | `recorded/exp01_bias_verdicts.json` | Cached verdicts and rationales for all 72 answers across both judges (144 verdicts) |
 | `recorded/exp01_bias_comparison.csv` | Row-by-row comparison table (human vs. Gemini vs. Qwen) exported by `judge_bias_audit.py` |

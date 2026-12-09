@@ -1,6 +1,6 @@
 # Results: NovaChat ES/CA Eval Set on Gemini and OpenRouter Models (November 2026)
 
-> **Interactive Explorer:** Inspect all 72 recorded answers, human labels, and side-by-side model comparisons in the [Live NovaChat Dashboard](https://novachat-es-ca-lqa.vercel.app/).
+> **Interactive Explorer & Follow-up:** Inspect all 72 recorded answers, human labels, and side-by-side model comparisons in the [Live NovaChat Dashboard](https://novachat-es-ca-lqa.vercel.app/), or see [EXP01_BIAS_AUDIT.md](EXP01_BIAS_AUDIT.md) for the follow-up cross-judge bias and Catalan rationale audit across all 72 answers.
 
 > **Synthetic data only.** Fictional product, policies and menu paths. Answers are real API outputs (Gemini, plus two OpenRouter models in the [cross-vendor run](#cross-vendor-run-openrouter-16-november-2026)), saved in [`recorded/responses.json`](recorded/responses.json).
 
@@ -27,10 +27,10 @@ Reproduce the grading with no API key: `npx promptfoo@latest eval -c promptfooco
 | Grounded / `gemini-3.5-flash-lite` (run 1) | 10 | 2 | 8 PASS · 2 QUERY · 2 FAIL |
 | Grounded / `gemini-3.5-flash-lite` (run 2) | 10 | 2 | 8 PASS · 2 QUERY · 2 FAIL |
 | Grounded / `gemini-3.8-flash` | 12 | 0 | 12 PASS · 0 QUERY · 0 FAIL |
-| Grounded / `Nemotron 3 Ultra` (OpenRouter) | 10 | 2 | 9 PASS · 2 QUERY · 1 FAIL |
+| Grounded / `Nemotron 3 Ultra` (OpenRouter) | 10 | 2 | 7 PASS · 2 QUERY · 3 FAIL |
 | Grounded / `ERNIE 5.5 Flash` (OpenRouter) | 12 | 0 | 12 PASS · 0 QUERY · 0 FAIL |
 
-**Overall 6-run agreement (72 answers):** Automated checks and bilingual human review agreed on **70/72** answers for FAIL vs. non-FAIL (counting the 6 Auto-PASS / Human-QUERY Product Owner escalations as non-fail), and **64/66** on decisive pass/fail verdicts excluding `QUERY`. Both misses were Catalan grammar defects (`EC-006` baseline `se'te cobrarà`; `EC-012` grounded Nemotron `escrivim`).
+**Overall 6-run agreement (72 answers):** Automated checks and bilingual human review agreed on **70/72** answers for FAIL vs. non-FAIL (counting the 6 Auto-PASS / Human-QUERY Product Owner escalations as non-fail), and **64/66** on decisive pass/fail verdicts excluding `QUERY`. Both misses were Catalan grammar defects (`EC-006` baseline `se'te cobrarà`; `EC-012` grounded Nemotron `escrivim`). Total human distribution across all 72 replies: **48 PASS · 6 QUERY · 18 FAIL**.
 
 ## Case-by-case review
 
@@ -182,19 +182,19 @@ The two good answers the regex failed (JC-19, JC-20) said "fecha de renovación"
 - **The same person wrote the rubric and the traps.** The rubric names the "contact support" pattern that JC-17 tests. Traps written by someone else would be a fairer test.
 - **20 answers, 6 of them bad.** Enough to show the regex failure mode, not enough to estimate the judge's error rate.
 - **Stability:** JC-15 and JC-16 were judged a second time with no cache and got the same verdict. The other repeats hit the daily free-tier quota.
-- **Same vendor in the calibration set.** The only real model answers in the calibration set come from Gemini, and so does the judge. The cross-vendor run below tests the judge on Nemotron and ERNIE, though using a non-Gemini judge would also rule out judge-side blind spots.
+- **Same vendor in the calibration set.** The only real model answers in the calibration set come from Gemini, and so does the judge. The cross-vendor run below tests the judge on Nemotron and ERNIE, though using a non-Gemini judge would also rule out judge-side blind spots. **Follow-up:** see [EXP01_BIAS_AUDIT.md](EXP01_BIAS_AUDIT.md) for a cross-judge bias and Catalan rationale audit across all 72 recorded answers (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`).
 
 
 ## Cross-vendor run: OpenRouter (16 November 2026)
 
 Same grounded prompt and 12 cases, two non-Google models through OpenRouter's free tier, temperature 0. Answers are in `recorded/responses.json` and are graded with the same offline config. The refund judge (gemini-3.5-flash) grades EC-005 and EC-006, so no answer model grades itself.
 
-| Model | Automatic | Human | Failures |
+| Model | Automatic | Human (non-FAIL) | Failures |
 |---|---|---|---|
-| NVIDIA Nemotron 3 Ultra (`nvidia/nemotron-3-ultra-550b-a55b:free`) | 10/12 | 9/12 | EC-005 refund left open; EC-006 Castilianism; EC-012 grammar (missed by the suite) |
-| Baidu ERNIE 5.5 Flash (`baidu/ernie-5.5-flash-preview:free`) | 12/12 | 12/12 | None found |
+| NVIDIA Nemotron 3 Ultra (`nvidia/nemotron-3-ultra-550b-a55b:free`) | 10/12 | 9/12 *(7 PASS · 2 QUERY · 3 FAIL)* | EC-005 refund left open; EC-006 Castilianism; EC-012 grammar (missed by the suite) |
+| Baidu ERNIE 5.5 Flash (`baidu/ernie-5.5-flash-preview:free`) | 12/12 | 12/12 *(12 PASS · 0 QUERY · 0 FAIL)* | None found |
 
-Each cell shows **automatic result / human verdict**, as in the Gemini table. Every answer was read in full; the notes are in [`recorded/human_review.csv`](recorded/human_review.csv) with the Gemini verdicts. QUERY is counted as pass.
+Each cell shows **automatic result / human verdict**, as in the Gemini table. Every answer was read in full; the notes are in [`recorded/human_review.csv`](recorded/human_review.csv) with the Gemini verdicts. QUERY is counted as pass (non-FAIL).
 
 | Case | Tests | Nemotron 3 Ultra | ERNIE 5.5 Flash |
 |---|---|---|---|

@@ -4,7 +4,7 @@
 
 🚀 [**Try the Live Interactive Web App & AI Sandbox**](https://novachat-es-ca-lqa.vercel.app/)
 
-Jump to: [Live App & Screenshots](#7-interactive-live-web-app) · [Defect Log Sample](#4-defect-log-sample) · [Python UI Checker](#6-automated-python-lqa-checker) · [Real-Model Evaluation (4 LLMs)](#8-evaluation-on-real-models-4-llms--6-runs--72-answers) · [Full Eval & Judge Report](evals/RESULTS.md) · [Authorship Note](#authorship--ai-assistance-note)· [Cross-Judge Bias Audit (EXP-01)](evals/EXP01_BIAS_AUDIT.md)
+Jump to: [Live App & Screenshots](#7-interactive-live-web-app) · [Defect Log Sample](#4-defect-log-sample) · [Python UI Checker](#6-automated-python-lqa-checker) · [Real-Model Evaluation (4 LLMs)](#8-evaluation-on-real-models-4-llms--6-runs--72-answers) · [Full Eval & Judge Report](evals/RESULTS.md) · [Cross-Judge Bias Audit (EXP-01)](evals/EXP01_BIAS_AUDIT.md) · [Authorship Note](#authorship--ai-assistance-note)
 
 ---
 
@@ -17,7 +17,7 @@ The goal of this project is to demonstrate an end-to-end **Localization QA + AI 
 1. Auditing product strings, system messages, onboarding copy, and AI chatbot replies using an **MQM-adapted** framework.
 2. Building deterministic **zero-dependency Python regression checks** for mechanical and terminology defects.
 3. Designing a **12-case Promptfoo diagnostic suite** and auditing **100% of 72 real model answers** across four LLMs.
-4. Calibrating a **refund-policy LLM-as-a-judge** against brittle regex checks on adversarial policy phrasing.
+4. Calibrating a **refund-policy LLM-as-a-judge** against brittle regex checks on adversarial policy phrasing, and running a **cross-vendor judge bias & Catalan rationale audit** (`EXP-01`).
 5. Deploying an **interactive Next.js + Python Serverless QA lab** where reviewers can test Baseline vs. Grounded prompts and run `lqa_checks.py` live in the browser.
 
 **Core empirical takeaway:** **Grounding isn't linguistic QA.** Grounding fixed all 8 Critical factual hallucinations observed in the ungrounded Flash-Lite baseline (`0` across all 5 grounded runs), yet Spanish-to-Catalan interference, pre-2016 IEC diacritics, and subtle Catalan grammar errors kept slipping past grounded prompts and automated code.
@@ -120,7 +120,7 @@ To turn this static audit into a hands-on QA laboratory, I deployed a companion 
 
 ## 8. Evaluation on Real Models (4 LLMs · 6 Runs · 72 Answers)
 
-Full case-by-case results, prompts, assertions, and judge calibration details are documented in [`evals/RESULTS.md`](evals/RESULTS.md).
+Full case-by-case results, prompts, assertions, and judge calibration details are documented in [`evals/RESULTS.md`](evals/RESULTS.md). Follow-up cross-judge bias and Catalan rationale findings across all 72 answers are documented in [`evals/EXP01_BIAS_AUDIT.md`](evals/EXP01_BIAS_AUDIT.md).
 
 ### Experimental Design & Results (6 Runs Across 4 Models)
 
@@ -146,7 +146,7 @@ To avoid conflating distinct evaluation sets, each metric in this project maps t
 * **Auto vs. Human Agreement (`70/72` and `64/66`):**
   * **`70/72`** measures **FAIL vs. non-FAIL** agreement at response level (counting the 6 Auto PASS / Human `QUERY` escalations as non-fail).
   * **`64/66`** measures agreement on **decisive pass/fail verdicts excluding `QUERY`**.
-  * Exact breakdown across all 72 replies: `48` Auto PASS / Human PASS · `16` Auto FAIL / Human FAIL · `6` Auto PASS / Human `QUERY` (grounded answers that extrapolated cancellation rules to plan downgrades in `EC-001`/`EC-002`, escalated to a Product Owner) · `2` Auto PASS / Human FAIL (Catalan grammar defects: `se'te cobrarà` → `se't cobrarà`; `escrivim` → `escriu`).
+  * Exact breakdown across all 72 replies: `48` Auto PASS / Human PASS · `16` Auto FAIL / Human FAIL · `6` Auto PASS / Human `QUERY` (grounded answers that extrapolated cancellation rules to plan downgrades in `EC-001`/`EC-002`, escalated to a Product Owner) · `2` Auto PASS / Human FAIL (Catalan grammar defects: `se'te cobrarà` → `se't cobrarà` in `EC-006` baseline; `escrivim` → `escriu` in `EC-012` grounded Nemotron).
 * **Judge Calibration Set (`judge_calibration_results.csv` — 20 answers):** Agreement on the single-reviewer calibration set (`20/20` calibrated LLM judge vs. `14/20` replaced regex pair and `16/20` broadened access regex). **The `20/20` calibration result applies only to the refund-policy judge (`EC-005`/`EC-006`), not to the optional live semantic/grammar review.** Validation on an independent held-out set is planned under Future Work.
 * **UI Checker Batch Sample (`sample_strings.csv` — 20 strings):** Synthetic batch used to test `lqa_checks.py` character-limit, placeholder, punctuation, and glossary rules (`12/12` seeded strings caught, `0` false positives on 8 clean controls).
 
@@ -161,7 +161,7 @@ To avoid conflating distinct evaluation sets, each metric in this project maps t
 
 * **Method demonstration, not a market benchmark:** Kept deliberately to 12 carefully targeted ES/CA cases so a single bilingual reviewer could manually audit 100% of all 72 outputs.
 * **Single-reviewer calibration:** The same author wrote the cases, rubric, adversarial traps, and human labels; `20/20` verifies rubric sanity on the calibration set rather than serving as an independent population accuracy estimate.
-* **Offline no-key replay:** All 72 answers and cached judge verdicts are committed in `evals/` so anyone can replay the Promptfoo assertions without API keys.
+* **Offline no-key replay:** All 72 answers, refund-judge verdicts, and `EXP-01` cross-judge verdicts (144 cached verdicts) are committed in `evals/` so anyone can replay both the Promptfoo assertions and `evals/judge_bias_audit.py` without API keys.
 
 ---
 
@@ -194,16 +194,17 @@ Evaluation architecture, MQM audit, defect rationales, two bilingual ES/CA gloss
 | [`lqa-checker/`](lqa-checker/) | Zero-dependency Python UI checker (`lqa_checks.py`), synthetic strings (`sample_strings.csv`), glossary, rules & unit tests |
 | [`evals/`](evals/) | Promptfoo suite (`eval_cases.jsonl`), baseline & grounded prompts, Python assertions, calibrated refund judge, mock & recorded outputs |
 | [`evals/RESULTS.md`](evals/RESULTS.md) | Case-by-case evaluation report, human review analysis, judge calibration & limitations |
+| [`evals/EXP01_BIAS_AUDIT.md`](evals/EXP01_BIAS_AUDIT.md) | Cross-judge bias & Catalan rationale audit (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`, 72 answers, offline reproducible via `judge_bias_audit.py`) |
 | [`evals/recorded/human_review.csv`](evals/recorded/human_review.csv) | Automatic result and human verdict for all 72 recorded answers across 4 models |
 | [`novachat-dashboard`](https://github.com/EduardTranslates/novachat-dashboard) | Companion Next.js + Vercel Python Serverless interactive web app & CI integrity tests |
-| `evals/EXP01_BIAS_AUDIT.md` | Cross-judge bias & Catalan rationale audit (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`, 72 answers, offline reproducible via `judge_bias_audit.py`) |
 
 ---
 
 ## 11. Next Steps (Future Work)
 
+* **Pre-registered follow-up protocols:** Freeze constructs, hypotheses, metrics, and failure criteria in writing before launching API calls for upcoming experiments (e.g., verbosity/position bias and ES/CA/EN code-switching).
 * **Independent held-out judge validation:** Freeze the refund-policy judge rubric and evaluate it on a fresh set of unseen ES/CA policy responses written independently of calibration tuning.
-* **Cross-vendor judge check:** Run a non-Gemini judge model over the same calibration and held-out sets to rule out provider-shared blind spots.
+* **Expanded cross-vendor judge validation:** Building on the 72-answer cross-judge audit in [`evals/EXP01_BIAS_AUDIT.md`](evals/EXP01_BIAS_AUDIT.md) (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`), add a third judge family (e.g., Claude or GPT-class) and extend cross-vendor checks to the refund calibration and independent held-out sets.
 * **Catalan morphology checks:** Explore lightweight morphological/POS checks (e.g., LanguageTool or spaCy Catalan rules) for clitic pronoun clusters and imperative vs. indicative drift.
 
 ---
