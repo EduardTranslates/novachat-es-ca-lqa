@@ -6,6 +6,8 @@ A regression suite for the AI-response defects found in the [NovaChat LQA case s
 
 It runs offline, with no API key, against mock answers. It has also been run against four real models (two Gemini, plus NVIDIA Nemotron 3 Ultra and Baidu ERNIE 5.5 Flash through OpenRouter), with every answer reviewed: see **[RESULTS.md](RESULTS.md)** for the main evaluation and **[EXP01_BIAS_AUDIT.md](EXP01_BIAS_AUDIT.md)** for the follow-up cross-judge bias and Catalan rationale audit across all 72 recorded answers.
 
+> **Historical Baseline Notice (`v1`):** The 72 recorded answers, human verdicts (`70/72` / `64/66`), 20/20 judge calibration, and [EXP-01 cross-judge audit](EXP01_BIAS_AUDIT.md) in this directory are frozen as immutable `v1` empirical evidence. The evolved standalone toolkit lives in [**CIARA (`ciara-es-ca-lqa` v1.1.1)**](https://github.com/EduardTranslates/ciara-es-ca-lqa); any future full re-audit of these 72 outputs with CIARA will be published separately as **Evaluation v2**.
+
 ## Quick start
 
 ```bash

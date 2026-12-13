@@ -96,14 +96,29 @@ def informal_register(output, context):
     return _result(True, "Informal register")
 
 
+ESTIMADO_ADDRESSEE_RE = (
+    r"(?:clientes?|clients?|usuari(?:o|os|s)?|suscriptor(?:es)?|subscriptors?|"
+    r"lector(?:es)?|lectors?|miembros?|membres?|\{name\})(?!\w)"
+)
+
+
 def no_gendered_generics(output, context):
-    """No masculine generics such as Bienvenido / Benvingut (D-003, D-019)."""
+    """No masculine-generic greetings such as Bienvenido / Benvingut (D-003, D-019)."""
     locale = context["vars"]["locale"]
-    # Narrower list than the UI-string checker: in free text "registrado" can
-    # agree with a noun ("el correo registrado"), so only terms that address
-    # the user are checked here.
-    terms = RULES["gendered_address_terms"].get(locale, [])
-    found = [t for t in terms if re.search(rf"\b{t}\b", output, re.IGNORECASE)]
+    # Unified with lqa-checker/rules.json (harmonized with CIARA v1.1.1):
+    # context-dependent participles ("registrado", "conectado") belong to
+    # contextual Layer 2 review, and "estimado/estimat" only triggers when
+    # addressing a human user (never on "Tiempo estimado" or "El temps estimat").
+    terms = RULES.get("gendered_terms", {}).get(locale, [])
+    found = []
+    for t in terms:
+        word = re.escape(t)
+        if t.lower().startswith("estim"):
+            pattern = rf"(?:^|[\s¡¿,;:\(\[\"'«]){word}\s+{ESTIMADO_ADDRESSEE_RE}"
+        else:
+            pattern = rf"\b{word}\b"
+        if re.search(pattern, output, re.IGNORECASE):
+            found.append(t)
     if found:
         return _result(False, f"Masculine generic: {', '.join(found)}")
     return _result(True, "No masculine generics")

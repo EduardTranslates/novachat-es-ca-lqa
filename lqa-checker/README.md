@@ -6,6 +6,12 @@ A small Python script that automates the mechanical part of LQA for Spanish (es-
 
 Standard library only. No installs needed.
 
+## Historical Core profile
+
+**Core is NovaChat’s historical six-term glossary.** It matches the approved wording at word boundaries, ignoring case. The baseline uses the original CSV and keeps the original sample reproducible. CIARA Core has its own inflection rules. For example, NovaChat Core requires `Guardar` for `Save` in Spanish and flags `Guarda`. The dashboard’s Extended profile accepts both forms and uses CIARA 1.1.1’s 104 terms. A Core alert records a project terminology decision, not a general language error.
+
+Give each CSV row a unique, non-blank ID. Duplicate IDs stop the audit before it writes a report. Character limits count Unicode code points, so `Hola 👋` counts as six. Combining marks and joined emoji can use several code points per visible character.
+
 ## Quick start
 
 ```bash
@@ -17,7 +23,8 @@ python test_lqa_checks.py   # runs the unit tests
 
 | Check | MQM category | Severity | Example caught |
 |---|---|---|---|
-| Placeholder mismatch (`{count}`, `%s`, `{date}`) | Accuracy | Major | `{count}` → `{cuont}`; `%s` dropped |
+| Missing translation (empty / whitespace-only) | Accuracy | Major | Empty target string |
+| Placeholder mismatch (`{count}`, `%s`, `%1$s`, `{date}`) | Accuracy | Major | `{count}` → `{cuont}`; `%s` dropped; positional `%s/%d` swapped |
 | UI length limit | UX clarity | Major | 72 chars in a 50-char error banner |
 | Gendered generics (inclusive policy) | Cultural / dialectal appropriateness | Major | ES "Bienvenido", CA "Benvingut" |
 | Untranslated string | Accuracy | Major | "Upgrade" left in English |
@@ -25,16 +32,17 @@ python test_lqa_checks.py   # runs the unit tests
 | ES inverted punctuation | Fluency | Minor | "Quieres cancelar…?" without "¿" |
 | CA punt volat | Fluency | Minor | "intel.ligència" → "intel·ligència" |
 | CA Castilianisms | Cultural / dialectal appropriateness | Major | "recurso" instead of "recurs" |
+| Catalan UI terms in `es-ES` | Cultural / dialectal appropriateness | Major | "Configuració" in Spanish UI |
 | CA obsolete diacritics (IEC 2016 reform) | Fluency | Minor | "vés" instead of "ves" |
 | Whitespace | Fluency | Minor | Double spaces, trailing spaces |
 
 ## Sample run
 
 ```
-Strings checked: 20 | Issues: 14 | Strings with issues: 12
-  Critical 0
-  Major    7
-  Minor    7
+Strings checked: 20 | Signals: 14 | Consolidated defects: 12 | Strings with issues: 12
+  Critical 0 signals (0 defects)
+  Major    7 signals (7 defects)
+  Minor    7 signals (5 defects)
 ```
 
 The sample set has 12 strings with seeded defects and 8 clean strings. All 12 were caught, with no false positives on the clean strings.
@@ -65,3 +73,7 @@ This is deliberate. A script can verify form; it cannot verify meaning.
 | `test_lqa_checks.py` | Unit tests |
 
 *Author: Eduard Aliod Gil. Self-initiated portfolio project, November 2026.*
+
+## Evolution to CIARA (`ciara-es-ca-lqa`)
+
+For the client-agnostic Agent Skill & full CLI (104-term SaaS glossary, `--project` overrides, `--recheck`, homograph-safe `pago`/`fallo` filtering, and C1–C15 Layer 2 rubric), see [**CIARA v1.1.1**](https://github.com/EduardTranslates/ciara-es-ca-lqa).

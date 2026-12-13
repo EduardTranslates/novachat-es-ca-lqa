@@ -108,6 +108,35 @@ def test_judge_without_cached_verdict_fails_loudly():
     assert not result["pass"] and "No cached verdict" in result["reason"]
 
 
+
+def test_gendered_greeting_adversarial_salutations_and_neutral_phrases():
+    for safe_es in (
+        "Tiempo estimado de respuesta: 14 días hábiles.",
+        "El servidor está conectado correctamente.",
+        "Estimado suscriptore",
+        "Estimado equipo,",
+    ):
+        assert no_gendered_generics(safe_es, ctx("es-ES"))["pass"], safe_es
+    assert no_gendered_generics("El temps estimat de resposta és de 14 dies feiners.", ctx("ca-ES"))["pass"]
+    for bad_es in (
+        "Hola, estimado cliente: tu plan está activo.",
+        "Estimado suscriptor, consulta tu plan.",
+        "Estimados lectores, bienvenidos.",
+    ):
+        assert not no_gendered_generics(bad_es, ctx("es-ES"))["pass"], bad_es
+    for bad_ca in (
+        "Hola, estimat usuari: el teu pla està actiu.",
+        "Estimat subscriptor, revisa el teu pla.",
+    ):
+        assert not no_gendered_generics(bad_ca, ctx("ca-ES"))["pass"], bad_ca
+
+
+def test_day_figures_adversarial_ranges_and_catalan():
+    allowed = ctx("ca-ES", allowed_days=[14])
+    assert day_figures_match_policy("en un termini màxim de 14 dies feiners.", allowed)["pass"]
+    assert not day_figures_match_policy("entre 3 i 5 dies feiners.", allowed)["pass"]
+    assert not day_figures_match_policy("en 2 dies feiners.", allowed)["pass"]
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
