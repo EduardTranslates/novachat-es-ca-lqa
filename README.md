@@ -2,9 +2,9 @@
 
 > **Self-initiated demo project using synthetic/sample data.** No confidential client content is included. NovaChat, its UI, policies, strings, and defect examples are fabricated for portfolio demonstration purposes. The simulated audit scope figures (380 items) describe the initial audit context; this repository contains the 28 logged defects in `defect_log.csv`, a 20-string synthetic UI sample, a 20-answer refund-policy judge calibration set, and 72 real model answers to synthetic test questions (Section 8).
 
-🚀 **[Try the Live Interactive Web App & AI Sandbox**](https://novachat-es-ca-lqa.vercel.app/)
+🚀 [**Try the Live Interactive Web App & AI Sandbox**](https://novachat-es-ca-lqa.vercel.app/)
 
-Jump to: [Live App & Screenshots](#7-interactive-live-web-app) · [Defect Log Sample](#4-defect-log-sample) · [Python UI Checker](#6-automated-python-lqa-checker) · [Real-Model Evaluation (4 LLMs)](#8-evaluation-on-real-models-4-llms--6-runs--72-answers) · [Full Eval & Judge Report](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/evals/RESULTS.md) · [Cross-Judge Bias Audit (EXP-01)](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/evals/EXP01_BIAS_AUDIT.md) · [Authorship Note](#authorship--ai-assistance-note)
+Jump to: [Live App & Screenshots](#7-interactive-live-web-app) · [Defect Log Sample](#4-defect-log-sample) · [Python UI Checker](#6-automated-python-lqa-checker) · [Real-Model Evaluation (4 LLMs)](#8-evaluation-on-real-models-4-llms--6-runs--72-answers) · [Full Eval & Judge Report](evals/RESULTS.md) · [Cross-Judge Bias Audit (EXP-01)](evals/EXP01_BIAS_AUDIT.md) · [Authorship Note](#authorship--ai-assistance-note)
 
 
 ## 1. Project Overview
@@ -63,7 +63,7 @@ The repository logs **28 representative defects** (`defect_log.csv`):
 
 ## 4. Defect Log Sample
 
-Selected entries from [`defect_log.csv`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/defect_log.csv) illustrating how defects map to automated regression layers or human review:
+Selected entries from [`defect_log.csv`](defect_log.csv) illustrating how defects map to automated regression layers or human review:
 
 | ID | Locale | Severity | Category | Defective Target | Recommended Fix | Primary Layer |
 | - | :-: | :-: | - | - | - | - |
@@ -90,7 +90,7 @@ Selected entries from [`defect_log.csv`](file:///C:/Users/eduar/Documents/NOVACH
 
 **Core is NovaChat’s historical six-term glossary.** It matches the approved wording at word boundaries, ignoring case. The baseline uses the original CSV and keeps the original sample reproducible. CIARA Core has its own inflection rules. For example, NovaChat Core requires `Guardar` for `Save` in Spanish and flags `Guarda`. The dashboard’s Extended profile accepts both forms and uses CIARA 1.1.1’s 104 terms. A Core alert records a project terminology decision, not a general language error.
 
-Located in [`lqa-checker/`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/lqa-checker/), `lqa_checks.py` is a **zero-dependency Python standard-library script** implementing** 10 check functions that emit up to 13 issue types** covering:
+Located in [`lqa-checker/`](lqa-checker/), `lqa_checks.py` is a **zero-dependency Python standard-library script** implementing **10 check functions that emit up to 13 issue types** covering:
 
 - **Placeholder & format-specifier integrity:** compares simple `{name}` and `printf`-style (`%s`, `%d`) placeholders between source and target *(does not parse full ICU MessageFormat plural/select syntax)*
 
@@ -131,19 +131,21 @@ To turn this static audit into a hands-on QA laboratory, I deployed a companion 
 
 - **Live Baseline vs. Grounded AI Sandbox:** Toggle or compare ungrounded vs. grounded prompts side by side in ES/CA while `lqa_checks.py` scans every reply in real time. Each reply explicitly displays whether it was served live (`LIVE · model · ms`) or via offline fallback (`REPLAY · model`).
 
-- **Live Python 3.12 LQA Checker (Layer 1 + Optional Layer 2):** Runs deterministic Python checks directly in Vercel Serverless (**observed Python rule-execution time: `0.45–1.63 ms` on the documented demo inputs; excludes network and serverless startup**) with dashboard-packaged **Core (6 terms)** and **Extended (104 terms, including Core)** glossary profiles, plus an optional live AI semantic/grammar review.
+- **Live Python 3.12 LQA Checker (Layer 1 + Optional Layer 2):** Runs deterministic Python checks directly in Vercel Serverless (the screenshot shows `10.28 ms` for Python rule execution on this example, excluding network and serverless startup) with dashboard-packaged **Core (6 terms)** and **Extended (104 terms, including Core)** glossary profiles, plus an optional live AI semantic/grammar review.
 
 - **Audit Explorers & Trilingual Project Story:** Inspect all 28 MQM defects, 72 recorded answers, and the 20/20 refund-policy judge calibration, or read the jargon-free 2-minute Project Story transcreated into **EN, ES, and CA**.
 
-| Executive Overview | Live AI Sandbox (`Compare Both`) | Live Python LQA Checker (104 Terms) |
+| Executive Overview | Live AI Sandbox (`Compare Baseline vs. Grounded`) | Live Python LQA Checker (104 Terms) |
 | :-: | :-: | :-: |
-| ![Executive Overview](assets/overview.png) | ![Live AI Sandbox](assets/sandbox-compare.png) | ![Live Python LQA Checker](assets/live-checker.png) |
+| ![Executive Overview](assets/overview.webp) | ![Live AI Sandbox](assets/sandbox-compare.webp) | ![Live Python LQA Checker](assets/live-checker.webp) |
+
+The sandbox shows why human review matters. Both replies pass the mechanical checks, yet the baseline invents a 50% student discount and uses the incorrect Catalan form `sendrem` instead of `enviarem`.
 
 
 
 ## 8. Evaluation on Real Models (4 LLMs · 6 Runs · 72 Answers)
 
-Full case-by-case results, prompts, assertions, and judge calibration details are documented in [`evals/RESULTS.md`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/evals/RESULTS.md). Follow-up cross-judge bias and Catalan rationale findings across all 72 answers are documented in [`evals/EXP01_BIAS_AUDIT.md`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/evals/EXP01_BIAS_AUDIT.md).
+Full case-by-case results, prompts, assertions, and judge calibration details are documented in [`evals/RESULTS.md`](evals/RESULTS.md). Follow-up cross-judge bias and Catalan rationale findings across all 72 answers are documented in [`evals/EXP01_BIAS_AUDIT.md`](evals/EXP01_BIAS_AUDIT.md).
 
 ### Experimental Design & Results (6 Runs Across 4 Models)
 
@@ -205,7 +207,7 @@ To avoid conflating distinct evaluation sets, each metric in this project maps t
 | Priority | Action | Owner | Effort |
 | :-: | - | - | :-: |
 | **P0** | Inject authoritative bilingual UI map, glossary, and refund policy into system prompt — ✅ **Implemented & verified on this suite (`8 → 0` Critical hallucinations)** | AI / Prompt Eng | Low |
-| **P1** | Create bilingual ES/CA glossary (50+ terms) — ✅ **Implemented as switchable Core (6) & Extended (104, incl. Core) profiles in [`novachat-dashboard`**](https://github.com/EduardTranslates/novachat-dashboard) *(repo CLI accepts any external CSV via `--glossary`)* | Localization | Low |
+| **P1** | Create bilingual ES/CA glossary (50+ terms) — ✅ **Implemented as switchable Core (6) & Extended (104, incl. Core) profiles in [`novachat-dashboard`](https://github.com/EduardTranslates/novachat-dashboard)** *(repo CLI accepts any external CSV via `--glossary`)* | Localization | Low |
 | **P1** | Integrate deterministic Python LQA checks into CI/CD before string freeze — ✅ **Implemented** in [`novachat-dashboard`](https://github.com/EduardTranslates/novachat-dashboard) | Loc Eng | Medium |
 | **P2** | Replace brittle refund-policy regex assertions with calibrated LLM-as-a-judge — ✅ **Implemented (`20/20` calibration agreement)** | AI QA | Medium |
 | **P2** | Establish `QUERY` escalation SLA with Product Owners for policy edge cases (e.g., downgrade vs. cancellation rules) | Product / QA | Low |
@@ -221,7 +223,7 @@ Evaluation architecture, MQM audit, defect rationales, two bilingual ES/CA gloss
 
 This repository is the **empirical research baseline (`v1`)**: its recorded 72-answer evaluation (`evals/RESULTS.md`) and 144-verdict cross-judge bias audit (`evals/EXP01_BIAS_AUDIT.md`) are **frozen as immutable historical evidence** so all published figures remain reproducible without silent drift.
 
-The reusable, client-agnostic evaluation toolkit born out of these findings now lives in its own MIT-licensed repository: **[CIARA — Catalan-Iberian AI Review & Audit (`ciara-es-ca-lqa` v1.1.1)**](https://github.com/EduardTranslates/ciara-es-ca-lqa). Key evolutions built on top of NovaChat:
+The reusable, client-agnostic evaluation toolkit born out of these findings now lives in its own MIT-licensed repository: **[CIARA — Catalan-Iberian AI Review & Audit (`ciara-es-ca-lqa` v1.1.1)](https://github.com/EduardTranslates/ciara-es-ca-lqa)**. Key evolutions built on top of NovaChat:
 
 - **Client-agnostic Layer 1 CLI:** `--project` client overrides, 104-term strict-accent SaaS glossary, Option B homograph-safe Catalan filtering (`pago`/`fallo` with explicit C12 handoff), empty-translation checks, defect consolidation, `--recheck` verification loop, URL-safe punctuation checks, and `es`/`ca`/`en` localized reports.
 
@@ -233,15 +235,15 @@ The reusable, client-agnostic evaluation toolkit born out of these findings now 
 
 | File / Repo | Description |
 | - | - |
-| [`README.md`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/README.md) | This case study and methodology overview |
-| [`LICENSE`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/LICENSE) | MIT License for original code and documentation |
-| `assets/overview.png`, `sandbox-compare.png`, `live-checker.png` | Live dashboard screenshots (Section 7) |
-| [`defect_log.csv`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/defect_log.csv) | Full MQM-adapted defect log (28 defects: 13 UI, 8 system, 4 AI, 3 onboarding) |
-| [`lqa-checker/`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/lqa-checker/) | Zero-dependency Python UI checker (`lqa_checks.py`), synthetic strings (`sample_strings.csv`), external glossary (`glossary.csv`), rules & unit tests |
-| [`evals/`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/evals/) | Promptfoo suite (`eval_cases.jsonl`), baseline & grounded prompts, Python assertions, calibrated refund judge, mock & recorded outputs |
-| [`evals/RESULTS.md`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/evals/RESULTS.md) | Case-by-case evaluation report, human review analysis, judge calibration & limitations |
-| [`evals/EXP01_BIAS_AUDIT.md`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/evals/EXP01_BIAS_AUDIT.md) | Cross-judge bias & Catalan rationale audit (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`, 72 answers, offline reproducible via `judge_bias_audit.py`) |
-| [`evals/recorded/human_review.csv`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/evals/recorded/human_review.csv) | Automatic result and human verdict for all 72 recorded answers across 4 models |
+| [`README.md`](README.md) | This case study and methodology overview |
+| [`LICENSE`](LICENSE) | MIT License for original code and documentation |
+| `assets/overview.webp`, `sandbox-compare.webp`, `live-checker.webp` | Live dashboard screenshots (Section 7) |
+| [`defect_log.csv`](defect_log.csv) | Full MQM-adapted defect log (28 defects: 13 UI, 8 system, 4 AI, 3 onboarding) |
+| [`lqa-checker/`](lqa-checker/) | Zero-dependency Python UI checker (`lqa_checks.py`), synthetic strings (`sample_strings.csv`), external glossary (`glossary.csv`), rules & unit tests |
+| [`evals/`](evals/) | Promptfoo suite (`eval_cases.jsonl`), baseline & grounded prompts, Python assertions, calibrated refund judge, mock & recorded outputs |
+| [`evals/RESULTS.md`](evals/RESULTS.md) | Case-by-case evaluation report, human review analysis, judge calibration & limitations |
+| [`evals/EXP01_BIAS_AUDIT.md`](evals/EXP01_BIAS_AUDIT.md) | Cross-judge bias & Catalan rationale audit (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`, 72 answers, offline reproducible via `judge_bias_audit.py`) |
+| [`evals/recorded/human_review.csv`](evals/recorded/human_review.csv) | Automatic result and human verdict for all 72 recorded answers across 4 models |
 | [`novachat-dashboard`](https://github.com/EduardTranslates/novachat-dashboard) | Companion Next.js + Vercel Python Serverless interactive web app (Core/Extended glossary profiles) & CI integrity tests |
 
 
@@ -254,14 +256,14 @@ The reusable, client-agnostic evaluation toolkit born out of these findings now 
 
 - **Independent held-out judge validation:** Freeze the refund-policy judge rubric and evaluate it on a fresh set of unseen ES/CA policy responses written independently of calibration tuning.
 
-- **Expanded cross-vendor judge validation:** Building on the 72-answer cross-judge audit in [`evals/EXP01_BIAS_AUDIT.md`](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/evals/EXP01_BIAS_AUDIT.md) (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`), add a third judge family (e.g., Claude or GPT-class) and extend cross-vendor checks to the refund calibration and independent held-out sets.
+- **Expanded cross-vendor judge validation:** Building on the 72-answer cross-judge audit in [`evals/EXP01_BIAS_AUDIT.md`](evals/EXP01_BIAS_AUDIT.md) (`gemini-3.6-flash` vs. `qwen/qwen3.8-27b`), add a third judge family (e.g., Claude or GPT-class) and extend cross-vendor checks to the refund calibration and independent held-out sets.
 
 - **Catalan morphology checks:** Explore lightweight morphological/POS checks (e.g., LanguageTool or spaCy Catalan rules) for clitic pronoun clusters and imperative vs. indicative drift.
 
 
 ## 12. License & Author
 
-Unless otherwise noted, the original code and accompanying documentation in this repository are released under the [MIT License](file:///C:/Users/eduar/Documents/NOVACHAT/Main/novachat-es-ca-lqa-main-v4/novachat-es-ca-lqa-main/LICENSE).
+Unless otherwise noted, the original code and accompanying documentation in this repository are released under the [MIT License](LICENSE).
 
 Third-party materials and model-generated outputs are not covered by this license grant. Model-generated outputs include the recorded answers in `evals/recorded/responses.json`, the real Gemini answers in `evals/judge_calibration.jsonl`, and the judge verdicts and rationales in `evals/recorded/judge_verdicts.json`, `evals/recorded/judge_calibration_results.csv`, `evals/recorded/exp01_bias_verdicts.json`, and `evals/recorded/exp01_bias_comparison.csv`.
 
